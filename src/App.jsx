@@ -11,9 +11,17 @@ function App() {
   console.log("Render App");
 
   function handleLike(id) {
-    setPosts(prev => prev.map(post =>
-      post.id === id ? { ...post, likes: post.likes + 1 } : post
-    ));
+    setPosts(prev =>
+      prev.map(post => {
+        if (post.id !== id) return post;
+        const nextLiked = !post.liked;
+        return {
+          ...post,
+          liked: nextLiked,
+          likes: Math.max(0, post.likes + (nextLiked ? 1 : -1)),
+        };
+      })
+    );
   }
 
   useEffect(() => {
@@ -24,7 +32,7 @@ function App() {
     <>
       <Header />
       <main className="page">
-        <button onClick={() => setShowFeed(prev => !prev)}>
+        <button type="button" onClick={() => setShowFeed(prev => !prev)}>
           {showFeed ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
           <span>{showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}</span>
         </button>

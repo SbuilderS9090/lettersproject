@@ -9,6 +9,8 @@ function getInitials(name) {
 
 function PostCard({ post, onLike }) {
   console.log("Render PostCard:", post.id);
+  const isLiked = Boolean(post.liked);
+
   return (
     <article className="post-card">
       <div className="post-meta">
@@ -26,9 +28,14 @@ function PostCard({ post, onLike }) {
       <p>{post.content}</p>
       <div className="post-actions">
         <span>{post.likes} lượt thích</span>
-        <button onClick={() => onLike(post.id)}>
-          <HeartIcon size={14} />
-          <span>Thích</span>
+        <button
+          type="button"
+          className={`like-btn${isLiked ? " is-liked" : ""}`}
+          aria-pressed={isLiked}
+          onClick={() => onLike(post.id)}
+        >
+          <HeartIcon size={14} filled={isLiked} />
+          <span>{isLiked ? "Đã thích" : "Thích"}</span>
         </button>
       </div>
     </article>
