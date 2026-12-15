@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Header from "./components/Header";
 import NewsFeed from "./components/NewsFeed";
 import Footer from "./components/Footer";
+import { EyeIcon, EyeOffIcon } from "./components/Icons";
 import { initialPosts } from "./data/posts";
 
 function App() {
@@ -24,7 +25,8 @@ function App() {
       <Header />
       <main className="page">
         <button onClick={() => setShowFeed(prev => !prev)}>
-          {showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}
+          {showFeed ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
+          <span>{showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}</span>
         </button>
         {showFeed && <NewsFeed posts={posts} onLike={handleLike} />}
       </main>
