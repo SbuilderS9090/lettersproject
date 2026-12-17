@@ -1,12 +1,5 @@
-import { ClockIcon, HeartIcon } from "./Icons";
-import { findHighlightRanges } from "../utils/search";
-
-function getInitials(name) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0][0].toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
+import { BookmarkIcon, ClockIcon, HeartIcon, TrashIcon } from "./Icons";
+import { findHighlightRanges, getInitials } from "../utils/search";
 
 function HighlightedText({ text, query }) {
   const source = String(text).normalize("NFC");
@@ -38,11 +31,22 @@ function HighlightedText({ text, query }) {
   return segments;
 }
 
-function PostCard({ post, onLike, searchQuery = "" }) {
+function PostCard({
+  post,
+  onLike,
+  onSave,
+  onDelete,
+  searchQuery = "",
+  isFocused = false,
+}) {
   const isLiked = Boolean(post.liked);
+  const isSaved = Boolean(post.saved);
 
   return (
-    <article className="post-card">
+    <article
+      id={`post-${post.id}`}
+      className={`post-card${isFocused ? " is-focused" : ""}`}
+    >
       <div className="post-meta">
         <div className="post-author">
           <span className="avatar" aria-hidden="true">
@@ -72,15 +76,40 @@ function PostCard({ post, onLike, searchQuery = "" }) {
 
       <div className="post-actions">
         <span className="post-likes-count">{post.likes} lượt thích</span>
-        <button
-          type="button"
-          className={`like-btn${isLiked ? " is-liked" : ""}`}
-          aria-pressed={isLiked}
-          onClick={() => onLike(post.id)}
-        >
-          <HeartIcon size={14} filled={isLiked} />
-          <span>{isLiked ? "Đã thích" : "Thích"}</span>
-        </button>
+
+        <div className="post-action-buttons">
+          {post.isCustom && onDelete && (
+            <button
+              type="button"
+              className="delete-post-btn"
+              onClick={() => onDelete(post.id)}
+              aria-label="Xóa bài viết này"
+              title="Xóa bài viết"
+            >
+              <TrashIcon size={14} />
+            </button>
+          )}
+
+          <button
+            type="button"
+            className={`save-btn${isSaved ? " is-saved" : ""}`}
+            aria-pressed={isSaved}
+            onClick={() => onSave(post.id)}
+          >
+            <BookmarkIcon size={14} filled={isSaved} />
+            <span>{isSaved ? "Đã lưu" : "Lưu"}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`like-btn${isLiked ? " is-liked" : ""}`}
+            aria-pressed={isLiked}
+            onClick={() => onLike(post.id)}
+          >
+            <HeartIcon size={14} filled={isLiked} />
+            <span>{isLiked ? "Đã thích" : "Thích"}</span>
+          </button>
+        </div>
       </div>
     </article>
   );

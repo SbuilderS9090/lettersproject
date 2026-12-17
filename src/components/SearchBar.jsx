@@ -3,11 +3,6 @@ import { EyeIcon, EyeOffIcon, SearchIcon, XIcon } from "./Icons";
 function SearchBar({
   query,
   onQueryChange,
-  topics,
-  selectedTopic,
-  onTopicChange,
-  onlyLiked,
-  onOnlyLikedChange,
   sortBy,
   onSortChange,
   showFeed,
@@ -20,7 +15,7 @@ function SearchBar({
   }
 
   return (
-    <section className="toolbar" aria-label="Tìm kiếm và bộ lọc bảng tin">
+    <section className="toolbar" aria-label="Tìm kiếm và sắp xếp bảng tin">
       <div className="toolbar-top">
         <div className="search-field" role="search">
           <span className="search-icon" aria-hidden="true">
@@ -52,44 +47,7 @@ function SearchBar({
           )}
         </div>
 
-        <button
-          type="button"
-          className="toggle-feed-btn"
-          aria-expanded={showFeed}
-          onClick={onToggleFeed}
-        >
-          {showFeed ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
-          <span>{showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}</span>
-        </button>
-      </div>
-
-      {showFeed && (
-        <div className="toolbar-filters">
-          <div className="topic-list" role="group" aria-label="Lọc theo chủ đề">
-            {topics.map((topicItem) => {
-              const isActive = selectedTopic === topicItem;
-              return (
-                <button
-                  key={topicItem}
-                  type="button"
-                  className={`filter-chip${isActive ? " is-active" : ""}`}
-                  aria-pressed={isActive}
-                  onClick={() => onTopicChange(topicItem)}
-                >
-                  {topicItem}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              className={`filter-chip${onlyLiked ? " is-active" : ""}`}
-              aria-pressed={onlyLiked}
-              onClick={() => onOnlyLikedChange(!onlyLiked)}
-            >
-              Đã thích
-            </button>
-          </div>
-
+        {showFeed && (
           <div className="sort-control">
             <label htmlFor="sort-select" className="sr-only">
               Sắp xếp bài viết
@@ -104,8 +62,18 @@ function SearchBar({
               <option value="popular">Nhiều lượt thích</option>
             </select>
           </div>
-        </div>
-      )}
+        )}
+
+        <button
+          type="button"
+          className="toggle-feed-btn"
+          aria-expanded={showFeed}
+          onClick={onToggleFeed}
+        >
+          {showFeed ? <EyeOffIcon size={15} /> : <EyeIcon size={15} />}
+          <span>{showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}</span>
+        </button>
+      </div>
     </section>
   );
 }

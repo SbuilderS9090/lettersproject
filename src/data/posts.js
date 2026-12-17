@@ -1,5 +1,16 @@
 export const POST_TOPICS = ["Tất cả", "React", "Giao diện", "JavaScript", "Chia sẻ"];
 
+export const SUGGESTED_KEYWORDS = [
+  "React",
+  "giao diện",
+  "Component",
+  "State",
+  "Props",
+  "GitHub Pages",
+  "whitespace",
+  "normalize",
+];
+
 export const initialPosts = [
   {
     id: 16,
@@ -124,7 +135,7 @@ export const initialPosts = [
     time: "Hôm qua · 19:50",
     topic: "JavaScript",
     content:
-      "Dùng id duy nhất làm key thay cho index của mảng sẽ giúp React giữ đúng trạng thái nút bấm khi danh sách bị lọc hoặc sắp xếp lại.",
+      "Dùng id duy nhất làm key thay cho index của mảng sẽ giúp React giữ đúng trạng thái khi danh sách bị lọc hoặc sắp xếp lại.",
     likes: 10,
   },
   {

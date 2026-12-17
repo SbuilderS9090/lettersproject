@@ -6,9 +6,13 @@ function NewsFeed({
   posts,
   totalCount,
   onLike,
+  onSave,
+  onDelete,
   searchQuery,
+  activeFilterLabel,
   hasActiveFilter,
   onResetFilters,
+  highlightedPostId,
 }) {
   useEffect(() => {
     console.log("NewsFeed: effect setup");
@@ -24,7 +28,7 @@ function NewsFeed({
       <div className="feed-header">
         <h2 className="feed-title">
           <FeedIcon size={16} />
-          <span>Bảng tin</span>
+          <span>{activeFilterLabel || "Bảng tin"}</span>
           <span className="feed-count">{countLabel}</span>
         </h2>
 
@@ -47,7 +51,10 @@ function NewsFeed({
               key={post.id}
               post={post}
               onLike={onLike}
+              onSave={onSave}
+              onDelete={onDelete}
               searchQuery={searchQuery}
+              isFocused={post.id === highlightedPostId}
             />
           ))}
         </div>
