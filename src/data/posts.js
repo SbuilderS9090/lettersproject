@@ -9,13 +9,14 @@ export const SUGGESTED_KEYWORDS = [
   "GitHub Pages",
   "whitespace",
   "normalize",
+  "test",
 ];
 
 export const initialPosts = [
   {
     id: 16,
     author: "Võ Gia Huy",
-    time: "Hôm nay · 16:40",
+    time: "Hôm nay · 8:30",
     topic: "Chia sẻ",
     content:
       "Nhóm mình vừa hoàn thiện giao diện Letters Social Mini theo hướng tối giản. Ít màu nhưng đọc bài viết lâu không bị mỏi mắt.",
@@ -28,7 +29,7 @@ export const initialPosts = [
     topic: "React",
     content:
       "Khi lọc danh sách bài viết theo từ khóa, nên tách hàm lọc ra file riêng để code trong component gọn gàng và dễ bảo trì hơn.",
-    likes: 14,
+    likes: 16,
   },
   {
     id: 14,
