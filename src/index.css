@@ -68,7 +68,7 @@ body {
 
 .header-inner {
   width: 100%;
-  max-width: 680px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 15px 20px;
   display: flex;
@@ -132,7 +132,7 @@ body {
 /* Main Page Container */
 .page {
   width: 100%;
-  max-width: 680px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 24px 20px 52px;
   flex: 1;
@@ -275,6 +275,7 @@ select:focus-visible {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .topic-list {
@@ -282,12 +283,15 @@ select:focus-visible {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .filter-chip {
   padding: 6px 11px;
   font-size: 0.78125rem;
   font-weight: 500;
+  white-space: nowrap;
   border-radius: 999px;
   background: var(--surface-subtle);
   color: var(--text-secondary);
@@ -313,10 +317,13 @@ select:focus-visible {
 
 .sort-control {
   margin-left: auto;
+  flex-shrink: 0;
+  max-width: 100%;
 }
 
 .sort-select {
   height: 32px;
+  max-width: 100%;
   padding: 0 10px;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -588,7 +595,7 @@ select:focus-visible {
 
 .footer-inner {
   width: 100%;
-  max-width: 680px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 16px 20px;
   display: flex;

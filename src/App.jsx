@@ -70,7 +70,6 @@ function App() {
           onTopicChange={setSelectedTopic}
           onlyLiked={onlyLiked}
           onOnlyLikedChange={setOnlyLiked}
-          likedCount={likedCount}
           sortBy={sortBy}
           onSortChange={setSortBy}
           showFeed={showFeed}

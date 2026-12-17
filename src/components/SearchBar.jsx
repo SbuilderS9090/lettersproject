@@ -8,7 +8,6 @@ function SearchBar({
   onTopicChange,
   onlyLiked,
   onOnlyLikedChange,
-  likedCount,
   sortBy,
   onSortChange,
   showFeed,
@@ -87,7 +86,7 @@ function SearchBar({
               aria-pressed={onlyLiked}
               onClick={() => onOnlyLikedChange(!onlyLiked)}
             >
-              Đã thích{likedCount > 0 ? ` (${likedCount})` : ""}
+              Đã thích
             </button>
           </div>
 
