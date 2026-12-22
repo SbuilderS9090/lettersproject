@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { BookmarkIcon, ClockIcon, HeartIcon, TrashIcon } from "./Icons";
 import { findHighlightRanges, getInitials } from "../utils/search";
 
@@ -39,8 +40,14 @@ function PostCard({
   searchQuery = "",
   isFocused = false,
 }) {
+  const [expanded, setExpanded] = useState(false);
   const isLiked = Boolean(post.liked);
   const isSaved = Boolean(post.saved);
+  const isLongPost = post.content.length > 120;
+  const displayedContent =
+    expanded || !isLongPost
+      ? post.content
+      : `${post.content.slice(0, 120)}...`;
 
   return (
     <article
@@ -71,8 +78,19 @@ function PostCard({
       </div>
 
       <p className="post-content">
-        <HighlightedText text={post.content} query={searchQuery} />
+        <HighlightedText text={displayedContent} query={searchQuery} />
       </p>
+
+      {isLongPost && (
+        <button
+          type="button"
+          className="read-more-btn"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((v) => !v)}
+        >
+          {expanded ? "Thu gọn" : "Xem thêm"}
+        </button>
+      )}
 
       <div className="post-actions">
         <span className="post-likes-count">{post.likes} lượt thích</span>
@@ -107,7 +125,9 @@ function PostCard({
             onClick={() => onLike(post.id)}
           >
             <HeartIcon size={14} filled={isLiked} />
-            <span>{isLiked ? "Đã thích" : "Thích"}</span>
+            <span>
+              {isLiked ? "Đã thích" : "Thích"} ({post.likes})
+            </span>
           </button>
         </div>
       </div>

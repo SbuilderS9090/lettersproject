@@ -19,6 +19,40 @@ function NewsFeed({
     return () => console.log("NewsFeed: effect cleanup");
   }, []);
 
+  if (posts.length === 0) {
+    return (
+      <section className="feed" aria-label="Danh sách bài viết">
+        <div className="empty-state empty-feed" role="status">
+          <div className="empty-state-icon" aria-hidden="true">
+            <SearchIcon size={20} />
+          </div>
+          <h3>
+            {hasActiveFilter
+              ? "Không tìm thấy bài viết phù hợp"
+              : "Bảng tin đang trống"}
+          </h3>
+          <p>
+            {!hasActiveFilter
+              ? "Chưa có bài viết nào. Hãy đăng bài đầu tiên!"
+              : searchQuery.trim()
+                ? `Không có bài viết nào khớp với "${searchQuery.trim()}".`
+                : "Chưa có bài viết nào trong bộ lọc hiện tại."}
+          </p>
+          {hasActiveFilter && (
+            <button
+              type="button"
+              className="empty-reset-btn"
+              onClick={onResetFilters}
+            >
+              <RotateCcwIcon size={14} />
+              <span>Xem tất cả bài viết</span>
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
+
   const countLabel = hasActiveFilter
     ? `${posts.length} / ${totalCount} bài viết`
     : `${totalCount} bài viết`;
@@ -44,43 +78,19 @@ function NewsFeed({
         )}
       </div>
 
-      {posts.length > 0 ? (
-        <div className="feed-list">
-          {posts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              onLike={onLike}
-              onSave={onSave}
-              onDelete={onDelete}
-              searchQuery={searchQuery}
-              isFocused={post.id === highlightedPostId}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="empty-state" role="status">
-          <div className="empty-state-icon" aria-hidden="true">
-            <SearchIcon size={20} />
-          </div>
-          <h3>Không tìm thấy bài viết phù hợp</h3>
-          <p>
-            {searchQuery.trim()
-              ? `Không có bài viết nào khớp với "${searchQuery.trim()}".`
-              : "Chưa có bài viết nào trong bộ lọc hiện tại."}
-          </p>
-          {hasActiveFilter && (
-            <button
-              type="button"
-              className="empty-reset-btn"
-              onClick={onResetFilters}
-            >
-              <RotateCcwIcon size={14} />
-              <span>Xem tất cả bài viết</span>
-            </button>
-          )}
-        </div>
-      )}
+      <div className="feed-list">
+        {posts.map((post) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            onLike={onLike}
+            onSave={onSave}
+            onDelete={onDelete}
+            searchQuery={searchQuery}
+            isFocused={post.id === highlightedPostId}
+          />
+        ))}
+      </div>
     </section>
   );
 }

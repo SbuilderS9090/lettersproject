@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { PlusIcon, XIcon } from "./Icons";
-import { getInitials } from "../utils/search";
+import { XIcon } from "./Icons";
 
-function CreatePostBox({ topics, onCreatePost }) {
+function CreatePostBox({ topics, onCreatePost, onCancel }) {
   const selectableTopics = topics.filter((topic) => topic !== "Tất cả");
-  const [isOpen, setIsOpen] = useState(false);
   const [author, setAuthor] = useState("");
   const [topic, setTopic] = useState(selectableTopics[0] || "Chia sẻ");
   const [content, setContent] = useState("");
@@ -33,32 +31,11 @@ function CreatePostBox({ topics, onCreatePost }) {
 
     setContent("");
     setError("");
-    setIsOpen(false);
   }
 
   function handleCancel() {
     setError("");
-    setIsOpen(false);
-  }
-
-  if (!isOpen) {
-    return (
-      <div className="composer-card composer-collapsed">
-        <button
-          type="button"
-          className="composer-trigger"
-          onClick={() => setIsOpen(true)}
-        >
-          <span className="composer-avatar" aria-hidden="true">
-            {author.trim() ? getInitials(author) : <PlusIcon size={15} />}
-          </span>
-          <span className="composer-placeholder">
-            Chia sẻ ghi chú, kinh nghiệm hoặc câu hỏi với lớp...
-          </span>
-          <span className="composer-trigger-cta">Viết bài</span>
-        </button>
-      </div>
-    );
+    onCancel?.();
   }
 
   return (
@@ -69,7 +46,7 @@ function CreatePostBox({ topics, onCreatePost }) {
           type="button"
           className="composer-close-btn"
           onClick={handleCancel}
-          aria-label="Đóng khung viết bài"
+          aria-label="Đóng biểu mẫu"
         >
           <XIcon size={15} />
         </button>

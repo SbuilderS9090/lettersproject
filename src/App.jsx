@@ -6,7 +6,7 @@ import CreatePostBox from "./components/CreatePostBox";
 import NewsFeed from "./components/NewsFeed";
 import RightSidebar from "./components/RightSidebar";
 import Footer from "./components/Footer";
-import { EyeIcon, EyeOffIcon } from "./components/Icons";
+import { EyeIcon, EyeOffIcon, PlusIcon, XIcon } from "./components/Icons";
 import { initialPosts, POST_TOPICS, SUGGESTED_KEYWORDS } from "./data/posts";
 import {
   filterAndSortPosts,
@@ -15,7 +15,7 @@ import {
   getTopPosts,
 } from "./utils/search";
 
-const STORAGE_KEY = "letters_social_posts_v1";
+const STORAGE_KEY = "letters_social_posts_v2";
 
 function loadInitialPosts() {
   try {
@@ -23,7 +23,10 @@ function loadInitialPosts() {
     if (!raw) return initialPosts;
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
+      return parsed.map((post) => ({
+        ...post,
+        liked: Boolean(post.liked),
+      }));
     }
   } catch {
     // Bỏ qua lỗi đọc localStorage ở môi trường hạn chế
@@ -34,6 +37,7 @@ function loadInitialPosts() {
 function App() {
   const [posts, setPosts] = useState(loadInitialPosts);
   const [showFeed, setShowFeed] = useState(true);
+  const [showForm, setShowForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTopic, setSelectedTopic] = useState("Tất cả");
   const [onlyLiked, setOnlyLiked] = useState(false);
@@ -69,16 +73,16 @@ function App() {
   }, [highlightedPostId]);
 
   function handleLike(id) {
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== id) return post;
-        const nextLiked = !post.liked;
-        return {
-          ...post,
-          liked: nextLiked,
-          likes: Math.max(0, post.likes + (nextLiked ? 1 : -1)),
-        };
-      })
+    setPosts((current) =>
+      current.map((post) =>
+        post.id === id
+          ? {
+              ...post,
+              liked: !post.liked,
+              likes: Math.max(0, post.likes + (post.liked ? -1 : 1)),
+            }
+          : post
+      )
     );
   }
 
@@ -107,6 +111,7 @@ function App() {
     };
 
     setPosts((prev) => [newPost, ...prev]);
+    setShowForm(false);
     setShowFeed(true);
     setSelectedTopic("Tất cả");
     setOnlyLiked(false);
@@ -131,6 +136,7 @@ function App() {
     setPosts(initialPosts);
     handleResetFilters();
     setShowFeed(true);
+    setShowForm(false);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -147,15 +153,15 @@ function App() {
 
   function handleSelectTopic(topic) {
     setSelectedTopic(topic);
-    setOnlyLiked(false);
     setOnlySaved(false);
     setShowFeed(true);
   }
 
-  function handleToggleLiked() {
-    setOnlyLiked((prev) => !prev);
+  function handleToggleLiked(nextValue) {
+    setOnlyLiked((prev) =>
+      typeof nextValue === "boolean" ? nextValue : !prev
+    );
     setOnlySaved(false);
-    setSelectedTopic("Tất cả");
     setShowFeed(true);
   }
 
@@ -235,8 +241,10 @@ function App() {
     onlySaved;
 
   let activeFilterLabel = "Bảng tin";
-  if (onlyLiked) activeFilterLabel = "Bài viết đã thích";
-  else if (onlySaved) activeFilterLabel = "Bài viết đã lưu";
+  if (onlySaved) activeFilterLabel = "Bài viết đã lưu";
+  else if (onlyLiked && selectedTopic !== "Tất cả") {
+    activeFilterLabel = `${selectedTopic} · Đã thích`;
+  } else if (onlyLiked) activeFilterLabel = "Bài viết đã thích";
   else if (selectedTopic !== "Tất cả") activeFilterLabel = `Chủ đề: ${selectedTopic}`;
 
   useEffect(() => {
@@ -264,7 +272,7 @@ function App() {
           totalLikes={totalLikes}
           onSelectAll={handleSelectAll}
           onSelectTopic={handleSelectTopic}
-          onToggleLiked={handleToggleLiked}
+          onToggleLiked={() => handleToggleLiked()}
           onToggleSaved={handleToggleSaved}
           hasLocalChanges={hasLocalChanges}
           onResetSampleData={handleResetSampleData}
@@ -274,13 +282,39 @@ function App() {
           <SearchBar
             query={searchQuery}
             onQueryChange={setSearchQuery}
+            topics={POST_TOPICS}
+            selectedTopic={selectedTopic}
+            onTopicChange={handleSelectTopic}
+            onlyLiked={onlyLiked}
+            onOnlyLikedChange={handleToggleLiked}
             sortBy={sortBy}
             onSortChange={setSortBy}
             showFeed={showFeed}
             onToggleFeed={() => setShowFeed((prev) => !prev)}
           />
 
-          <CreatePostBox topics={POST_TOPICS} onCreatePost={handleCreatePost} />
+          <div className="composer-card composer-bar">
+            <span className="composer-bar-text">
+              Chia sẻ ghi chú, kinh nghiệm hoặc câu hỏi với lớp
+            </span>
+            <button
+              type="button"
+              className={`toggle-form-btn${showForm ? " is-open" : ""}`}
+              aria-expanded={showForm}
+              onClick={() => setShowForm((v) => !v)}
+            >
+              {showForm ? <XIcon size={15} /> : <PlusIcon size={15} />}
+              <span>{showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}</span>
+            </button>
+          </div>
+
+          {showForm && (
+            <CreatePostBox
+              topics={POST_TOPICS}
+              onCreatePost={handleCreatePost}
+              onCancel={() => setShowForm(false)}
+            />
+          )}
 
           {showFeed ? (
             <NewsFeed

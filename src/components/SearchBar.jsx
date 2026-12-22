@@ -3,6 +3,11 @@ import { EyeIcon, EyeOffIcon, SearchIcon, XIcon } from "./Icons";
 function SearchBar({
   query,
   onQueryChange,
+  topics,
+  selectedTopic,
+  onTopicChange,
+  onlyLiked,
+  onOnlyLikedChange,
   sortBy,
   onSortChange,
   showFeed,
@@ -15,7 +20,7 @@ function SearchBar({
   }
 
   return (
-    <section className="toolbar" aria-label="Tìm kiếm và sắp xếp bảng tin">
+    <section className="toolbar" aria-label="Tìm kiếm và bộ lọc bảng tin">
       <div className="toolbar-top">
         <div className="search-field" role="search">
           <span className="search-icon" aria-hidden="true">
@@ -74,6 +79,35 @@ function SearchBar({
           <span>{showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"}</span>
         </button>
       </div>
+
+      {showFeed && (
+        <div className="toolbar-filters">
+          <div className="topic-filter-group">
+            <label htmlFor="topic-filter">Chủ đề:</label>
+            <select
+              id="topic-filter"
+              className="topic-select"
+              value={selectedTopic}
+              onChange={(event) => onTopicChange(event.target.value)}
+            >
+              {topics.map((topicItem) => (
+                <option key={topicItem} value={topicItem}>
+                  {topicItem}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <label className="liked-only-checkbox">
+            <input
+              type="checkbox"
+              checked={onlyLiked}
+              onChange={(event) => onOnlyLikedChange(event.target.checked)}
+            />
+            <span>Chỉ xem bài đã thích</span>
+          </label>
+        </div>
+      )}
     </section>
   );
 }
