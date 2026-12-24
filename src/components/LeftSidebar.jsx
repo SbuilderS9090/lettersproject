@@ -1,6 +1,20 @@
-import { BookmarkIcon, FeedIcon, HeartIcon, RotateCcwIcon } from "./Icons";
+import {
+  BookmarkIcon,
+  FeedIcon,
+  HeartIcon,
+  LogInIcon,
+  LogOutIcon,
+  RotateCcwIcon,
+  UserIcon,
+} from "./Icons";
+import { getInitials } from "../utils/search";
 
 function LeftSidebar({
+  currentUser,
+  myPostsCount,
+  onOpenAuth,
+  onLogout,
+  onSelectMyPosts,
   topics,
   topicCounts,
   selectedTopic,
@@ -22,6 +36,64 @@ function LeftSidebar({
 
   return (
     <aside className="sidebar sidebar-left" aria-label="Điều hướng và thống kê">
+      <div className="sidebar-card auth-card">
+        {currentUser ? (
+          <>
+            <div className="auth-user-row">
+              <span className="avatar" aria-hidden="true">
+                {getInitials(currentUser.name)}
+              </span>
+              <div className="auth-user-info">
+                <strong>{currentUser.name}</strong>
+                <span>{currentUser.email}</span>
+              </div>
+            </div>
+            <div className="auth-card-actions">
+              <button
+                type="button"
+                className="auth-card-secondary-btn"
+                onClick={onSelectMyPosts}
+              >
+                <UserIcon size={14} />
+                <span>Bài của tôi ({myPostsCount})</span>
+              </button>
+              <button
+                type="button"
+                className="auth-card-logout-btn"
+                onClick={onLogout}
+              >
+                <LogOutIcon size={14} />
+                <span>Thoát</span>
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="sidebar-heading">Tài khoản</h2>
+            <p className="auth-guest-note">
+              Đăng nhập để tự điền tên khi đăng bài và lọc nhanh bài viết của bạn.
+            </p>
+            <div className="auth-card-actions">
+              <button
+                type="button"
+                className="auth-card-primary-btn"
+                onClick={() => onOpenAuth("login")}
+              >
+                <LogInIcon size={14} />
+                <span>Đăng nhập</span>
+              </button>
+              <button
+                type="button"
+                className="auth-card-secondary-btn"
+                onClick={() => onOpenAuth("register")}
+              >
+                <span>Đăng ký</span>
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
       <div className="sidebar-card">
         <h2 className="sidebar-heading">Bộ lọc bảng tin</h2>
 

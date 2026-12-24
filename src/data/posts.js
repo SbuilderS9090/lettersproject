@@ -23,7 +23,7 @@ export const SUGGESTED_KEYWORDS = [
 export const initialPosts = [
   {
     id: 17,
-    author: "Nguyễn Minh Anh",
+    author: "Trần Bình Trọng",
     time: "Hôm nay · 17:10",
     topic: "Học tập",
     content:
@@ -143,7 +143,7 @@ export const initialPosts = [
   },
   {
     id: 5,
-    author: "Nguyễn Minh Anh",
+    author: "Trần Bình Trọng",
     time: "Hôm nay · 08:30",
     topic: "React",
     content:

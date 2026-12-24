@@ -57,7 +57,19 @@ export function filterAndSortPosts(
     if (sortBy === "popular") {
       if (b.likes !== a.likes) return b.likes - a.likes;
     }
-    return b.id - a.id;
+
+    const aIsRemote = a.source === "api";
+    const bIsRemote = b.source === "api";
+    if (aIsRemote !== bIsRemote) {
+      return aIsRemote ? 1 : -1;
+    }
+
+    const aKey = Number(a.sortKey ?? a.id);
+    const bKey = Number(b.sortKey ?? b.id);
+    if (Number.isFinite(aKey) && Number.isFinite(bKey)) {
+      return bKey - aKey;
+    }
+    return String(b.id).localeCompare(String(a.id));
   });
 }
 
@@ -127,7 +139,10 @@ export function getTopPosts(posts, limit = 4) {
   return [...posts]
     .sort((a, b) => {
       if (b.likes !== a.likes) return b.likes - a.likes;
-      return b.id - a.id;
+      const aKey = Number(a.sortKey ?? a.id);
+      const bKey = Number(b.sortKey ?? b.id);
+      if (Number.isFinite(aKey) && Number.isFinite(bKey)) return bKey - aKey;
+      return String(b.id).localeCompare(String(a.id));
     })
     .slice(0, limit);
 }

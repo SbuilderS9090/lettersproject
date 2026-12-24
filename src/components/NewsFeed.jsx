@@ -54,8 +54,8 @@ function NewsFeed({
   }
 
   const countLabel = hasActiveFilter
-    ? `${posts.length} / ${totalCount} bài viết`
-    : `${totalCount} bài viết`;
+    ? `Đang hiển thị ${posts.length}/${totalCount} bài viết`
+    : `Đang hiển thị ${totalCount}/${totalCount} bài viết`;
 
   return (
     <section className="feed" aria-label="Danh sách bài viết">

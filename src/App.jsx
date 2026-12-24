@@ -5,17 +5,32 @@ import SearchBar from "./components/SearchBar";
 import CreatePostBox from "./components/CreatePostBox";
 import NewsFeed from "./components/NewsFeed";
 import RightSidebar from "./components/RightSidebar";
+import AuthModal from "./components/AuthModal";
 import Footer from "./components/Footer";
-import { EyeIcon, EyeOffIcon, PlusIcon, XIcon } from "./components/Icons";
+import { EyeIcon, EyeOffIcon, PlusIcon, RotateCcwIcon, XIcon } from "./components/Icons";
 import { initialPosts, POST_TOPICS, SUGGESTED_KEYWORDS } from "./data/posts";
+import {
+  fetchRemotePosts,
+  mergeUniquePosts,
+  publishRemotePost,
+} from "./services/feedApi";
+import {
+  authenticateUser,
+  DEMO_USERS,
+  registerUser,
+  toPublicUser,
+} from "./utils/auth";
 import {
   filterAndSortPosts,
   getTopAuthors,
   getTopicCounts,
   getTopPosts,
+  normalizeVietnamese,
 } from "./utils/search";
 
 const STORAGE_KEY = "letters_social_posts_v2";
+const USERS_STORAGE_KEY = "letters_social_users_v1";
+const SESSION_STORAGE_KEY = "letters_social_session_v1";
 
 function loadInitialPosts() {
   try {
@@ -25,6 +40,11 @@ function loadInitialPosts() {
     if (Array.isArray(parsed) && parsed.length > 0) {
       return parsed.map((post) => ({
         ...post,
+        author:
+          (post.id === 5 || post.id === 17) &&
+          post.author === "Nguyễn Minh Anh"
+            ? "Trần Bình Trọng"
+            : post.author,
         liked: Boolean(post.liked),
       }));
     }
@@ -34,8 +54,41 @@ function loadInitialPosts() {
   return initialPosts;
 }
 
+function loadUsers() {
+  try {
+    const raw = window.localStorage.getItem(USERS_STORAGE_KEY);
+    if (!raw) return DEMO_USERS;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      const demoById = new Map(DEMO_USERS.map((user) => [user.id, user]));
+      return parsed.map((user) => demoById.get(user.id) || user);
+    }
+  } catch {
+    // Bỏ qua lỗi đọc localStorage
+  }
+  return DEMO_USERS;
+}
+
+function loadSessionUser() {
+  try {
+    const raw = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.email && parsed.name) {
+      const matchedDemo = DEMO_USERS.find((user) => user.id === parsed.id);
+      return toPublicUser(matchedDemo || parsed);
+    }
+  } catch {
+    // Bỏ qua lỗi đọc localStorage
+  }
+  return null;
+}
+
 function App() {
   const [posts, setPosts] = useState(loadInitialPosts);
+  const [users, setUsers] = useState(loadUsers);
+  const [currentUser, setCurrentUser] = useState(loadSessionUser);
+  const [authModalMode, setAuthModalMode] = useState(null);
   const [showFeed, setShowFeed] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -44,6 +97,33 @@ function App() {
   const [onlySaved, setOnlySaved] = useState(false);
   const [sortBy, setSortBy] = useState("newest");
   const [highlightedPostId, setHighlightedPostId] = useState(null);
+  const [reloadVersion, setReloadVersion] = useState(0);
+  const [apiState, setApiState] = useState({ loading: false, error: "" });
+  const [submitState, setSubmitState] = useState({ pending: false, error: "" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function syncFeedFromApi() {
+      setApiState({ loading: true, error: "" });
+      try {
+        const incoming = await fetchRemotePosts({ signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setPosts((prev) => mergeUniquePosts(prev, incoming));
+          setApiState({ loading: false, error: "" });
+        }
+      } catch (err) {
+        if (err.name === "AbortError" || controller.signal.aborted) return;
+        setApiState({
+          loading: false,
+          error: err.message || "Không thể kết nối máy chủ API",
+        });
+      }
+    }
+
+    syncFeedFromApi();
+    return () => controller.abort();
+  }, [reloadVersion]);
 
   useEffect(() => {
     try {
@@ -52,6 +132,29 @@ function App() {
       // Bỏ qua lỗi ghi localStorage
     }
   }, [posts]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
+    } catch {
+      // Bỏ qua lỗi ghi localStorage
+    }
+  }, [users]);
+
+  useEffect(() => {
+    try {
+      if (currentUser) {
+        window.localStorage.setItem(
+          SESSION_STORAGE_KEY,
+          JSON.stringify(currentUser)
+        );
+      } else {
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Bỏ qua lỗi ghi session
+    }
+  }, [currentUser]);
 
   useEffect(() => {
     if (!highlightedPostId) return undefined;
@@ -71,6 +174,29 @@ function App() {
       window.clearTimeout(timer);
     };
   }, [highlightedPostId]);
+
+  function handleLogin({ email, password }) {
+    const result = authenticateUser(users, email, password);
+    if (result.ok) {
+      setCurrentUser(result.user);
+      setAuthModalMode(null);
+    }
+    return result;
+  }
+
+  function handleRegister(payload) {
+    const result = registerUser(users, payload);
+    if (result.ok) {
+      setUsers(result.users);
+      setCurrentUser(result.user);
+      setAuthModalMode(null);
+    }
+    return result;
+  }
+
+  function handleLogout() {
+    setCurrentUser(null);
+  }
 
   function handleLike(id) {
     setPosts((current) =>
@@ -94,31 +220,52 @@ function App() {
     );
   }
 
-  function handleCreatePost({ author, topic, content }) {
-    const nextId =
-      posts.reduce((maxId, post) => Math.max(maxId, post.id), 0) + 1;
+  async function handleCreatePost({ author, topic, content }) {
+    setSubmitState({ pending: true, error: "" });
+    try {
+      await publishRemotePost({ author, topic, content });
+      const nextId =
+        posts.reduce((maxId, post) => {
+          const isNumeric = typeof post.id === "number" && Number.isFinite(post.id);
+          return isNumeric ? Math.max(maxId, post.id) : maxId;
+        }, 0) + 1;
 
-    const newPost = {
-      id: nextId,
-      author,
-      topic,
-      content,
-      time: "Vừa xong",
-      likes: 0,
-      liked: false,
-      saved: false,
-      isCustom: true,
-    };
+      const newPost = {
+        id: nextId,
+        author,
+        authorEmail: currentUser?.email || null,
+        topic,
+        content,
+        time: "Vừa xong",
+        likes: 0,
+        liked: false,
+        saved: false,
+        isCustom: true,
+        source: "local",
+      };
 
-    setPosts((prev) => [newPost, ...prev]);
-    setShowForm(false);
-    setShowFeed(true);
-    setSelectedTopic("Tất cả");
-    setOnlyLiked(false);
-    setOnlySaved(false);
-    setSearchQuery("");
-    setSortBy("newest");
-    setHighlightedPostId(nextId);
+      setPosts((prev) => [newPost, ...prev]);
+      setSubmitState({ pending: false, error: "" });
+      setShowForm(false);
+      setShowFeed(true);
+      setSelectedTopic("Tất cả");
+      setOnlyLiked(false);
+      setOnlySaved(false);
+      setSearchQuery("");
+      setSortBy("newest");
+      setHighlightedPostId(nextId);
+      return { ok: true };
+    } catch (err) {
+      const message =
+        err.message || "Gửi bài viết thất bại. Vui lòng thử lại.";
+      setSubmitState({ pending: false, error: message });
+      return { ok: false, error: message };
+    }
+  }
+
+  function handleReloadApi() {
+    if (apiState.loading) return;
+    setReloadVersion((prev) => prev + 1);
   }
 
   function handleDeletePost(id) {
@@ -172,6 +319,15 @@ function App() {
     setShowFeed(true);
   }
 
+  function handleSelectMyPosts() {
+    if (!currentUser) return;
+    setSearchQuery(currentUser.name);
+    setSelectedTopic("Tất cả");
+    setOnlyLiked(false);
+    setOnlySaved(false);
+    setShowFeed(true);
+  }
+
   function handleSelectKeyword(keyword) {
     setSearchQuery(keyword);
     setShowFeed(true);
@@ -197,11 +353,31 @@ function App() {
     [posts]
   );
 
+  const myPostsCount = useMemo(() => {
+    if (!currentUser) return 0;
+    const normUser = normalizeVietnamese(currentUser.name);
+    return posts.filter(
+      (post) =>
+        (post.authorEmail && post.authorEmail === currentUser.email) ||
+        normalizeVietnamese(post.author) === normUser
+    ).length;
+  }, [posts, currentUser]);
+
+  const apiPostCount = useMemo(
+    () => posts.filter((post) => post.source === "api").length,
+    [posts]
+  );
+
+  const localPostCount = posts.length - apiPostCount;
+
   const hasLocalChanges = useMemo(
     () =>
-      posts.length !== initialPosts.length ||
-      posts.some((post) => post.liked || post.saved || post.isCustom),
-    [posts]
+      localPostCount !== initialPosts.length ||
+      posts.some(
+        (post) =>
+          post.source !== "api" && (post.liked || post.saved || post.isCustom)
+      ),
+    [posts, localPostCount]
   );
 
   const topicCounts = useMemo(
@@ -257,10 +433,18 @@ function App() {
         totalPosts={posts.length}
         likedCount={likedCount}
         savedCount={savedCount}
+        currentUser={currentUser}
+        onOpenAuth={setAuthModalMode}
+        onLogout={handleLogout}
       />
 
       <div className="layout-shell">
         <LeftSidebar
+          currentUser={currentUser}
+          myPostsCount={myPostsCount}
+          onOpenAuth={setAuthModalMode}
+          onLogout={handleLogout}
+          onSelectMyPosts={handleSelectMyPosts}
           topics={POST_TOPICS}
           topicCounts={topicCounts}
           selectedTopic={selectedTopic}
@@ -295,7 +479,9 @@ function App() {
 
           <div className="composer-card composer-bar">
             <span className="composer-bar-text">
-              Chia sẻ ghi chú, kinh nghiệm hoặc câu hỏi với lớp
+              {currentUser
+                ? `Chia sẻ bài viết với tư cách ${currentUser.name}`
+                : "Chia sẻ ghi chú, kinh nghiệm hoặc câu hỏi với lớp"}
             </span>
             <button
               type="button"
@@ -311,10 +497,48 @@ function App() {
           {showForm && (
             <CreatePostBox
               topics={POST_TOPICS}
+              currentUser={currentUser}
               onCreatePost={handleCreatePost}
-              onCancel={() => setShowForm(false)}
+              onCancel={() => {
+                setSubmitState({ pending: false, error: "" });
+                setShowForm(false);
+              }}
+              onOpenAuth={setAuthModalMode}
+              submitting={submitState.pending}
+              submitError={submitState.error}
             />
           )}
+
+          <div className="api-sync-bar" aria-live="polite">
+            <div className="api-sync-meta">
+              <span className="api-source-badge">
+                Cục bộ: {localPostCount}
+              </span>
+              <span className="api-source-badge">
+                API: {apiPostCount}
+              </span>
+              {apiState.loading && (
+                <span className="api-status-text" role="status">
+                  Đang đồng bộ từ API...
+                </span>
+              )}
+              {apiState.error && (
+                <span className="api-status-error" role="alert">
+                  {apiState.error}. Đang dùng dữ liệu cục bộ.
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="api-reload-btn"
+              disabled={apiState.loading}
+              onClick={handleReloadApi}
+            >
+              <RotateCcwIcon size={13} />
+              <span>{apiState.loading ? "Đang tải..." : "Tải lại từ API"}</span>
+            </button>
+          </div>
 
           {showFeed ? (
             <NewsFeed
@@ -366,6 +590,15 @@ function App() {
       </div>
 
       <Footer />
+
+      {authModalMode && (
+        <AuthModal
+          initialMode={authModalMode}
+          onClose={() => setAuthModalMode(null)}
+          onLogin={handleLogin}
+          onRegister={handleRegister}
+        />
+      )}
     </>
   );
 }
