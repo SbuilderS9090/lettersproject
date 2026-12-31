@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { XIcon } from "./Icons";
+import { MapPinIcon, XIcon } from "./Icons";
 
 function CreatePostBox({
   topics,
@@ -9,6 +9,8 @@ function CreatePostBox({
   onOpenAuth,
   submitting = false,
   submitError = "",
+  attachedLocation = null,
+  onClearLocation,
 }) {
   const selectableTopics = topics.filter((topic) => topic !== "Tất cả");
   const [author, setAuthor] = useState("");
@@ -140,6 +142,32 @@ function CreatePostBox({
             maxLength={500}
           />
         </div>
+
+        {attachedLocation && (
+          <div className="attached-location-pill">
+            <span className="attached-location-text">
+              <MapPinIcon size={14} />
+              <span>
+                Vị trí đính kèm: {attachedLocation.lat.toFixed(5)},{" "}
+                {attachedLocation.lng.toFixed(5)}
+                {attachedLocation.placeName
+                  ? ` · ${attachedLocation.placeName}`
+                  : ""}
+              </span>
+            </span>
+            {onClearLocation && (
+              <button
+                type="button"
+                className="search-clear-btn"
+                onClick={onClearLocation}
+                disabled={submitting}
+                aria-label="Gỡ vị trí đính kèm"
+              >
+                <XIcon size={13} />
+              </button>
+            )}
+          </div>
+        )}
 
         {displayedError && (
           <p className="composer-error" role="alert">

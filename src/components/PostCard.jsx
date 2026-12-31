@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookmarkIcon, ClockIcon, HeartIcon, TrashIcon } from "./Icons";
+import { BookmarkIcon, ClockIcon, HeartIcon, MapPinIcon, TrashIcon } from "./Icons";
 import { findHighlightRanges, getInitials } from "../utils/search";
 
 function HighlightedText({ text, query }) {
@@ -90,6 +90,19 @@ function PostCard({
         >
           {expanded ? "Thu gọn" : "Xem thêm"}
         </button>
+      )}
+
+      {post.location && (
+        <p
+          className="post-location-badge"
+          title={`Tọa độ: ${post.location.lat.toFixed(5)}, ${post.location.lng.toFixed(5)}`}
+        >
+          <MapPinIcon size={13} />
+          <span>
+            Có vị trí đính kèm ({post.location.lat.toFixed(4)},{" "}
+            {post.location.lng.toFixed(4)})
+          </span>
+        </p>
       )}
 
       <div className="post-actions">

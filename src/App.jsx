@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link, Route, Routes, useNavigate } from "react-router-dom";
 import Header from "./components/Header";
-import LeftSidebar from "./components/LeftSidebar";
-import SearchBar from "./components/SearchBar";
-import CreatePostBox from "./components/CreatePostBox";
-import NewsFeed from "./components/NewsFeed";
-import RightSidebar from "./components/RightSidebar";
+import Navigation from "./components/Navigation";
 import AuthModal from "./components/AuthModal";
 import Footer from "./components/Footer";
-import { EyeIcon, EyeOffIcon, PlusIcon, RotateCcwIcon, XIcon } from "./components/Icons";
+import HomePage from "./pages/HomePage";
+import CreatePostPage from "./pages/CreatePostPage";
+import MapPage from "./pages/MapPage";
+import ProfilePage from "./pages/ProfilePage";
+import AboutPage from "./pages/AboutPage";
+import HelpPage from "./pages/HelpPage";
 import { initialPosts, POST_TOPICS, SUGGESTED_KEYWORDS } from "./data/posts";
 import {
   fetchRemotePosts,
@@ -61,7 +63,10 @@ function loadUsers() {
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
       const demoById = new Map(DEMO_USERS.map((user) => [user.id, user]));
-      return parsed.map((user) => demoById.get(user.id) || user);
+      const syncedExisting = parsed.map((user) => demoById.get(user.id) || user);
+      const existingIds = new Set(syncedExisting.map((user) => user.id));
+      const missingDemos = DEMO_USERS.filter((user) => !existingIds.has(user.id));
+      return [...syncedExisting, ...missingDemos];
     }
   } catch {
     // Bỏ qua lỗi đọc localStorage
@@ -85,12 +90,14 @@ function loadSessionUser() {
 }
 
 function App() {
+  const navigate = useNavigate();
   const [posts, setPosts] = useState(loadInitialPosts);
   const [users, setUsers] = useState(loadUsers);
   const [currentUser, setCurrentUser] = useState(loadSessionUser);
   const [authModalMode, setAuthModalMode] = useState(null);
   const [showFeed, setShowFeed] = useState(true);
-  const [showForm, setShowForm] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [attachedLocation, setAttachedLocation] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTopic, setSelectedTopic] = useState("Tất cả");
   const [onlyLiked, setOnlyLiked] = useState(false);
@@ -198,6 +205,11 @@ function App() {
     setCurrentUser(null);
   }
 
+  function handleQuickLogin(user) {
+    setCurrentUser(toPublicUser(user));
+    setAuthModalMode(null);
+  }
+
   function handleLike(id) {
     setPosts((current) =>
       current.map((post) =>
@@ -240,13 +252,14 @@ function App() {
         likes: 0,
         liked: false,
         saved: false,
+        location: attachedLocation || null,
         isCustom: true,
         source: "local",
       };
 
       setPosts((prev) => [newPost, ...prev]);
       setSubmitState({ pending: false, error: "" });
-      setShowForm(false);
+      setAttachedLocation(null);
       setShowFeed(true);
       setSelectedTopic("Tất cả");
       setOnlyLiked(false);
@@ -254,6 +267,7 @@ function App() {
       setSearchQuery("");
       setSortBy("newest");
       setHighlightedPostId(nextId);
+      navigate("/");
       return { ok: true };
     } catch (err) {
       const message =
@@ -283,7 +297,7 @@ function App() {
     setPosts(initialPosts);
     handleResetFilters();
     setShowFeed(true);
-    setShowForm(false);
+    setAttachedLocation(null);
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -438,155 +452,124 @@ function App() {
         onLogout={handleLogout}
       />
 
-      <div className="layout-shell">
-        <LeftSidebar
-          currentUser={currentUser}
-          myPostsCount={myPostsCount}
-          onOpenAuth={setAuthModalMode}
-          onLogout={handleLogout}
-          onSelectMyPosts={handleSelectMyPosts}
-          topics={POST_TOPICS}
-          topicCounts={topicCounts}
-          selectedTopic={selectedTopic}
-          onlyLiked={onlyLiked}
-          onlySaved={onlySaved}
-          likedCount={likedCount}
-          savedCount={savedCount}
-          totalPosts={posts.length}
-          totalLikes={totalLikes}
-          onSelectAll={handleSelectAll}
-          onSelectTopic={handleSelectTopic}
-          onToggleLiked={() => handleToggleLiked()}
-          onToggleSaved={handleToggleSaved}
-          hasLocalChanges={hasLocalChanges}
-          onResetSampleData={handleResetSampleData}
-        />
+      <Navigation hasAttachedLocation={Boolean(attachedLocation)} />
 
-        <main className="main-column">
-          <SearchBar
-            query={searchQuery}
-            onQueryChange={setSearchQuery}
-            topics={POST_TOPICS}
-            selectedTopic={selectedTopic}
-            onTopicChange={handleSelectTopic}
-            onlyLiked={onlyLiked}
-            onOnlyLikedChange={handleToggleLiked}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            showFeed={showFeed}
-            onToggleFeed={() => setShowFeed((prev) => !prev)}
+      <div className="router-body">
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <HomePage
+                posts={posts}
+                visiblePosts={visiblePosts}
+                topics={POST_TOPICS}
+                keywords={SUGGESTED_KEYWORDS}
+                topicCounts={topicCounts}
+                topPosts={topPosts}
+                topAuthors={topAuthors}
+                users={users}
+                currentUser={currentUser}
+                myPostsCount={myPostsCount}
+                likedCount={likedCount}
+                savedCount={savedCount}
+                totalLikes={totalLikes}
+                localPostCount={localPostCount}
+                apiPostCount={apiPostCount}
+                hasLocalChanges={hasLocalChanges}
+                hasActiveFilter={hasActiveFilter}
+                activeFilterLabel={activeFilterLabel}
+                searchQuery={searchQuery}
+                selectedTopic={selectedTopic}
+                onlyLiked={onlyLiked}
+                onlySaved={onlySaved}
+                sortBy={sortBy}
+                showFeed={showFeed}
+                apiState={apiState}
+                highlightedPostId={highlightedPostId}
+                onSearchChange={setSearchQuery}
+                onSelectAll={handleSelectAll}
+                onSelectTopic={handleSelectTopic}
+                onToggleLiked={handleToggleLiked}
+                onToggleSaved={handleToggleSaved}
+                onSortChange={setSortBy}
+                onToggleFeed={() => setShowFeed((prev) => !prev)}
+                onResetFilters={handleResetFilters}
+                onResetSampleData={handleResetSampleData}
+                onReloadApi={handleReloadApi}
+                onLike={handleLike}
+                onSave={handleSave}
+                onDelete={handleDeletePost}
+                onOpenAuth={setAuthModalMode}
+                onLogout={handleLogout}
+                onQuickLogin={handleQuickLogin}
+                onSelectMyPosts={handleSelectMyPosts}
+                onSelectKeyword={handleSelectKeyword}
+                onSelectAuthor={handleSelectAuthor}
+                onSelectTopPost={handleSelectTopPost}
+              />
+            }
           />
 
-          <div className="composer-card composer-bar">
-            <span className="composer-bar-text">
-              {currentUser
-                ? `Chia sẻ bài viết với tư cách ${currentUser.name}`
-                : "Chia sẻ ghi chú, kinh nghiệm hoặc câu hỏi với lớp"}
-            </span>
-            <button
-              type="button"
-              className={`toggle-form-btn${showForm ? " is-open" : ""}`}
-              aria-expanded={showForm}
-              onClick={() => setShowForm((v) => !v)}
-            >
-              {showForm ? <XIcon size={15} /> : <PlusIcon size={15} />}
-              <span>{showForm ? "Đóng biểu mẫu" : "Tạo bài viết"}</span>
-            </button>
-          </div>
+          <Route
+            path="/create"
+            element={
+              <CreatePostPage
+                topics={POST_TOPICS}
+                currentUser={currentUser}
+                onCreatePost={handleCreatePost}
+                onOpenAuth={setAuthModalMode}
+                submitting={submitState.pending}
+                submitError={submitState.error}
+                attachedLocation={attachedLocation}
+                onClearLocation={() => setAttachedLocation(null)}
+              />
+            }
+          />
 
-          {showForm && (
-            <CreatePostBox
-              topics={POST_TOPICS}
-              currentUser={currentUser}
-              onCreatePost={handleCreatePost}
-              onCancel={() => {
-                setSubmitState({ pending: false, error: "" });
-                setShowForm(false);
-              }}
-              onOpenAuth={setAuthModalMode}
-              submitting={submitState.pending}
-              submitError={submitState.error}
-            />
-          )}
+          <Route
+            path="/map"
+            element={
+              <MapPage
+                selectedLocation={selectedLocation}
+                attachedLocation={attachedLocation}
+                onLocationChange={setSelectedLocation}
+                onAttachLocation={setAttachedLocation}
+              />
+            }
+          />
 
-          <div className="api-sync-bar" aria-live="polite">
-            <div className="api-sync-meta">
-              <span className="api-source-badge">
-                Cục bộ: {localPostCount}
-              </span>
-              <span className="api-source-badge">
-                API: {apiPostCount}
-              </span>
-              {apiState.loading && (
-                <span className="api-status-text" role="status">
-                  Đang đồng bộ từ API...
-                </span>
-              )}
-              {apiState.error && (
-                <span className="api-status-error" role="alert">
-                  {apiState.error}. Đang dùng dữ liệu cục bộ.
-                </span>
-              )}
-            </div>
+          <Route
+            path="/profile"
+            element={
+              <ProfilePage
+                currentUser={currentUser}
+                posts={posts}
+                likedCount={likedCount}
+                savedCount={savedCount}
+                onOpenAuth={setAuthModalMode}
+                onLogout={handleLogout}
+              />
+            }
+          />
 
-            <button
-              type="button"
-              className="api-reload-btn"
-              disabled={apiState.loading}
-              onClick={handleReloadApi}
-            >
-              <RotateCcwIcon size={13} />
-              <span>{apiState.loading ? "Đang tải..." : "Tải lại từ API"}</span>
-            </button>
-          </div>
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/help" element={<HelpPage />} />
 
-          {showFeed ? (
-            <NewsFeed
-              posts={visiblePosts}
-              totalCount={posts.length}
-              onLike={handleLike}
-              onSave={handleSave}
-              onDelete={handleDeletePost}
-              searchQuery={searchQuery}
-              activeFilterLabel={activeFilterLabel}
-              hasActiveFilter={hasActiveFilter}
-              onResetFilters={handleResetFilters}
-              highlightedPostId={highlightedPostId}
-            />
-          ) : (
-            <section
-              className="empty-state hidden-feed-state"
-              aria-label="Bảng tin đang ẩn"
-            >
-              <div className="empty-state-icon" aria-hidden="true">
-                <EyeOffIcon size={20} />
-              </div>
-              <h3>Bảng tin đang được ẩn</h3>
-              <p>
-                Bấm &ldquo;Hiện bảng tin&rdquo; để xem lại {posts.length} bài viết
-                của lớp.
-              </p>
-              <button
-                type="button"
-                className="empty-reset-btn"
-                onClick={() => setShowFeed(true)}
-              >
-                <EyeIcon size={14} />
-                <span>Hiện bảng tin</span>
-              </button>
-            </section>
-          )}
-        </main>
-
-        <RightSidebar
-          topPosts={topPosts}
-          keywords={SUGGESTED_KEYWORDS}
-          topAuthors={topAuthors}
-          searchQuery={searchQuery}
-          onSelectKeyword={handleSelectKeyword}
-          onSelectAuthor={handleSelectAuthor}
-          onSelectTopPost={handleSelectTopPost}
-        />
+          <Route
+            path="*"
+            element={
+              <main className="page-container">
+                <section className="empty-state not-found-card" role="alert">
+                  <h3>Không tìm thấy trang</h3>
+                  <p>Đường dẫn bạn truy cập không tồn tại trong ứng dụng.</p>
+                  <Link to="/" className="empty-reset-btn link-btn">
+                    Quay về Trang chủ
+                  </Link>
+                </section>
+              </main>
+            }
+          />
+        </Routes>
       </div>
 
       <Footer />

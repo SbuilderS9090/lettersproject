@@ -1,5 +1,7 @@
+import { useState } from "react";
 import {
   BookmarkIcon,
+  ChevronDownIcon,
   FeedIcon,
   HeartIcon,
   LogInIcon,
@@ -24,18 +26,37 @@ function LeftSidebar({
   savedCount,
   totalPosts,
   totalLikes,
+  localPostCount = 0,
+  apiPostCount = 0,
+  topPost = null,
+  topAuthor = null,
   onSelectAll,
   onSelectTopic,
   onToggleLiked,
   onToggleSaved,
+  onSelectTopPost,
+  onSelectAuthor,
   hasLocalChanges,
   onResetSampleData,
 }) {
+  const [isOverviewOpen, setIsOverviewOpen] = useState(true);
   const isAllActive = selectedTopic === "Tất cả" && !onlyLiked && !onlySaved;
   const subTopics = topics.filter((topic) => topic !== "Tất cả");
 
+  const mostPopularTopic = subTopics.reduce(
+    (best, topicName) => {
+      const count = topicCounts[topicName] ?? 0;
+      if (count > best.count) return { topic: topicName, count };
+      return best;
+    },
+    { topic: subTopics[0] || "", count: -1 }
+  );
+
+  const avgLikes =
+    totalPosts > 0 ? (totalLikes / totalPosts).toFixed(1) : "0.0";
+
   return (
-    <aside className="sidebar sidebar-left" aria-label="Điều hướng và thống kê">
+    <aside className="sidebar sidebar-left" aria-label="Điều hướng và tổng quan">
       <div className="sidebar-card auth-card">
         {currentUser ? (
           <>
@@ -162,9 +183,23 @@ function LeftSidebar({
         </div>
       </div>
 
-      <div className="sidebar-card sidebar-stats-card">
-        <div className="sidebar-card-header">
-          <h2 className="sidebar-heading">Tổng quan lớp</h2>
+      <div className="sidebar-card sidebar-overview-card">
+        <div className="overview-header">
+          <button
+            type="button"
+            className="overview-toggle-btn"
+            aria-expanded={isOverviewOpen}
+            onClick={() => setIsOverviewOpen((prev) => !prev)}
+          >
+            <span className="sidebar-heading">Tổng quan</span>
+            <span
+              className={`overview-chevron${isOverviewOpen ? " is-open" : ""}`}
+              aria-hidden="true"
+            >
+              <ChevronDownIcon size={15} />
+            </span>
+          </button>
+
           {hasLocalChanges && (
             <button
               type="button"
@@ -178,24 +213,76 @@ function LeftSidebar({
           )}
         </div>
 
-        <div className="stats-grid">
-          <div className="stat-box">
-            <span className="stat-value">{totalPosts}</span>
-            <span className="stat-label">Bài viết</span>
+        {isOverviewOpen && (
+          <div className="overview-body">
+            {mostPopularTopic.count > 0 && (
+              <button
+                type="button"
+                className="overview-item"
+                onClick={() => onSelectTopic(mostPopularTopic.topic)}
+              >
+                <span className="overview-item-label">Chủ đề nhiều bài nhất</span>
+                <span className="overview-item-value">
+                  # {mostPopularTopic.topic}
+                </span>
+                <span className="overview-item-meta">
+                  {mostPopularTopic.count} bài viết
+                </span>
+              </button>
+            )}
+
+            {topPost && (
+              <button
+                type="button"
+                className="overview-item"
+                onClick={() => onSelectTopPost?.(topPost)}
+              >
+                <span className="overview-item-label">Bài nhiều lượt thích nhất</span>
+                <span className="overview-item-value overview-excerpt">
+                  {topPost.content}
+                </span>
+                <span className="overview-item-meta">
+                  {topPost.author} · {topPost.likes} thích
+                </span>
+              </button>
+            )}
+
+            {topAuthor && (
+              <button
+                type="button"
+                className="overview-item"
+                onClick={() => onSelectAuthor?.(topAuthor.author)}
+              >
+                <span className="overview-item-label">Thành viên tích cực nhất</span>
+                <span className="overview-item-value">{topAuthor.author}</span>
+                <span className="overview-item-meta">
+                  {topAuthor.postCount} bài · {topAuthor.totalLikes} lượt thích
+                </span>
+              </button>
+            )}
+
+            <div className="overview-metrics">
+              <div className="overview-metric">
+                <span>Tổng bài</span>
+                <strong>{totalPosts}</strong>
+              </div>
+              <div className="overview-metric">
+                <span>Tổng thích</span>
+                <strong>{totalLikes}</strong>
+              </div>
+              <div className="overview-metric">
+                <span>TB thích / bài</span>
+                <strong>{avgLikes}</strong>
+              </div>
+              <div className="overview-metric">
+                <span>Cục bộ / API</span>
+                <strong>
+                  {localPostCount} / {apiPostCount}
+                </strong>
+              </div>
+            </div>
           </div>
-          <div className="stat-box">
-            <span className="stat-value">{totalLikes}</span>
-            <span className="stat-label">Lượt thích</span>
-          </div>
-          <div className="stat-box">
-            <span className="stat-value">{likedCount}</span>
-            <span className="stat-label">Bạn đã thích</span>
-          </div>
-          <div className="stat-box">
-            <span className="stat-value">{savedCount}</span>
-            <span className="stat-label">Đã lưu</span>
-          </div>
-        </div>
+        )}
       </div>
     </aside>
   );

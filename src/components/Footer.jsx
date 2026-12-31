@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowUpIcon } from "./Icons";
+import { Link } from "react-router-dom";
+import { ArrowUpIcon, MapPinIcon } from "./Icons";
 
 const FEEDBACK_STORAGE_KEY = "letters_project_feedbacks_v1";
 
@@ -61,18 +62,26 @@ function Footer() {
       <div className="footer-inner">
         <div className="footer-top-row">
           <span>
-            © 2026 Letters Social Mini · Lớp Ứng dụng Web
+            © 2026 Letters Social Mini 5.0 · Lớp Ứng dụng Web
             {feedbackCount > 0 ? ` · ${feedbackCount} góp ý` : ""}
           </span>
-          <button
-            type="button"
-            className="scroll-top-btn"
-            onClick={handleScrollTop}
-            aria-label="Cuộn lên đầu trang"
-          >
-            <ArrowUpIcon size={13} />
-            <span>Đầu trang</span>
-          </button>
+
+          <div className="footer-top-actions">
+            <Link to="/map" className="toggle-map-btn link-btn">
+              <MapPinIcon size={14} />
+              <span>Bản đồ</span>
+            </Link>
+
+            <button
+              type="button"
+              className="scroll-top-btn"
+              onClick={handleScrollTop}
+              aria-label="Cuộn lên đầu trang"
+            >
+              <ArrowUpIcon size={13} />
+              <span>Đầu trang</span>
+            </button>
+          </div>
         </div>
 
         <form className="footer-feedback-form" onSubmit={handleFeedbackSubmit} noValidate>

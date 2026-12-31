@@ -1,14 +1,17 @@
-import { HashIcon, TrendingUpIcon, UsersIcon } from "./Icons";
+import { HashIcon, LogInIcon, TrendingUpIcon, UsersIcon } from "./Icons";
 import { getInitials, normalizeVietnamese } from "../utils/search";
 
 function RightSidebar({
   topPosts,
   keywords,
   topAuthors,
+  users = [],
+  currentUser = null,
   searchQuery,
   onSelectKeyword,
   onSelectAuthor,
   onSelectTopPost,
+  onQuickLogin,
 }) {
   const normalizedQuery = normalizeVietnamese(searchQuery).trim();
 
@@ -97,6 +100,45 @@ function RightSidebar({
           })}
         </div>
       </div>
+
+      {users.length > 0 && onQuickLogin && (
+        <div className="sidebar-card">
+          <h2 className="sidebar-heading-row">
+            <LogInIcon size={15} />
+            <span>Đăng nhập từng tài khoản</span>
+          </h2>
+
+          <div className="quick-accounts-list">
+            {users.map((user) => {
+              const isCurrent = currentUser?.id === user.id;
+              return (
+                <button
+                  key={user.id}
+                  type="button"
+                  className={`quick-account-item${isCurrent ? " is-current" : ""}`}
+                  disabled={isCurrent}
+                  onClick={() => onQuickLogin(user)}
+                  title={isCurrent ? "Đang đăng nhập tài khoản này" : `Đăng nhập ${user.name}`}
+                >
+                  <span
+                    className={`author-mini-avatar${isCurrent ? " is-online" : ""}`}
+                    aria-hidden="true"
+                  >
+                    {getInitials(user.name)}
+                  </span>
+                  <span className="author-item-info">
+                    <span className="author-item-name">{user.name}</span>
+                    <span className="author-item-meta">{user.role || user.email}</span>
+                  </span>
+                  <span className={`quick-account-badge${isCurrent ? " is-current" : ""}`}>
+                    {isCurrent ? "Đang dùng" : "Đăng nhập"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </aside>
   );
 }
